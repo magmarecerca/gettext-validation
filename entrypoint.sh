@@ -18,12 +18,10 @@ do
   fi
 
   # Check missing translations
-  msgattrib --untranslated "$filename"
-  MISSING=$(msgattrib --untranslated "$filename" | grep -c '^msgid ')
+  MISSING=$(msgattrib --untranslated "$filename" | grep '^msgid "' | grep -vc '^msgid ""$')
 
   # Check fuzzy translations
-  msgattrib --only-fuzzy "$filename"
-  FUZZY=$(msgattrib --only-fuzzy "$filename" | grep -c '^msgid ')
+  FUZZY=$(msgattrib --only-fuzzy "$filename" | grep '^msgid "' | grep -vc '^msgid ""$')
 
   if [ "$MISSING" -gt 0 ] || [ "$FUZZY" -gt 0 ]; then
     echo "contains issues! ($MISSING missing, $FUZZY fuzzy)"
