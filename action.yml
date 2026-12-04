@@ -1,0 +1,12 @@
+name: 'Gettext Validation Action'
+description: 'Uses GNU gettext to verify .po files.'
+author: 'MAGMA, Associació per Promoure la Recerca Jove'
+inputs:
+  folder:
+    description: "Folder containing the .po files"
+    default: ./
+runs:
+  using: 'docker'
+  image: 'Dockerfile'
+  args:
+    - ${{ inputs.folder }}
