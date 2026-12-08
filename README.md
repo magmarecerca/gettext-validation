@@ -17,5 +17,5 @@ jobs:
       - name: Validate .po files
         uses: magmarecerca/gettext-validation@v2
         with:
-          folder: /
+          folder: ./
 ```
