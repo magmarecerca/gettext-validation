@@ -24,7 +24,7 @@ def main() -> int:
         print(f"→ {result['filename']}...", end="", flush=True)
 
         if not result["valid"]:
-            print(f"contains syntax errors! ({result['error']})")
+            print(f"contains syntax errors!\n\t{result['error']}")
             errors += 1
         elif result["missing"] > 0 or result["fuzzy"] > 0:
             print(
