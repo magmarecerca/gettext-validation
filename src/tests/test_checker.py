@@ -54,3 +54,17 @@ def test_check_invalid_directory(tmp_path):
 
     assert len(results) > 0
     assert not results[0]["valid"] or results[0]["fuzzy"] > 0
+
+
+def test_valid_html():
+    result = check_file(FIXTURES / "valid" / "valid_html.po")
+
+    assert result["valid"] is True
+    assert result["error"] is None
+
+
+def test_invalid_html_tags():
+    result = check_file(FIXTURES / "invalid" / "invalid_html.po")
+
+    assert result["valid"] is False
+    assert "HTML tags differ" in result["error"]

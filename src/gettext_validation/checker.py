@@ -1,6 +1,9 @@
+
 from pathlib import Path
 
 from babel.messages.pofile import read_po, PoFileError
+
+from gettext_validation.html_validator import validate_html
 
 
 def check_file(filename: Path) -> dict:
@@ -25,6 +28,33 @@ def check_file(filename: Path) -> dict:
         for message, errors in catalog.check()
         for error in errors
     ]
+
+    # Validate HTML tags in messages and translations
+    for message in catalog:
+        if not message.id or not message.string:
+            continue
+
+        source = message.id
+
+        if isinstance(source, tuple):
+            continue
+
+        translations = (
+            message.string
+            if isinstance(message.string, tuple)
+            else (message.string,)
+        )
+
+        for translation in translations:
+            if not translation:
+                continue
+
+            html_errors = validate_html(source, translation)
+
+            validation_errors.extend(
+                f"Line {message.lineno}: {error}"
+                for error in html_errors
+            )
 
     # Count missing translations
     missing = sum(

@@ -1,0 +1,12 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "<strong>Hello</strong>"
+msgstr "<strong>Hola</strong>"
+
+msgid "<p>Hello <em>world</em></p>"
+msgstr "<p>Hola <em>món</em></p>"
+
+msgid "<p>Hello<br>world</p>"
+msgstr "<p>Hola<br>món</p>"
