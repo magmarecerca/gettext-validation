@@ -42,16 +42,15 @@ def test_invalid_format():
     assert result["error"] is not None
 
 
+def test_check_valid_directory(tmp_path):
+    results = check_directory(FIXTURES / "valid")
 
-def test_check_directory(tmp_path):
-    (tmp_path / "valid.po").write_text(
-        'msgid ""\nmsgstr ""\n'
-        '"Content-Type: text/plain; charset=UTF-8\\n"\n\n'
-        'msgid "Hello"\nmsgstr "Hola"\n',
-        encoding="utf-8",
-    )
-
-    results = check_directory(tmp_path)
-
-    assert len(results) == 1
+    assert len(results) > 0
     assert results[0]["valid"] is True
+
+
+def test_check_invalid_directory(tmp_path):
+    results = check_directory(FIXTURES / "invalid")
+
+    assert len(results) > 0
+    assert not results[0]["valid"] or results[0]["fuzzy"] > 0
