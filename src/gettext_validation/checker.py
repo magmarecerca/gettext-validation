@@ -24,7 +24,7 @@ def check_file(filename: Path) -> dict:
 
     # Validate translation formats (Python placeholders, etc.)
     validation_errors = [
-        f"Line {message.lineno}: {error} | { ' '.join(message.string.split()) }"
+        f"Line {message.lineno}: {error} | { ' '.join(message.id.split()) }"
         for message, errors in catalog.check()
         for error in errors
     ]
@@ -52,7 +52,7 @@ def check_file(filename: Path) -> dict:
             html_errors = validate_html(source, translation)
 
             validation_errors.extend(
-                f"Line {message.lineno}: {error} | { ' '.join(message.string.split()) }"
+                f"Line {message.lineno}: {error} | { ' '.join(message.id.split()) }"
                 for error in html_errors
             )
 
