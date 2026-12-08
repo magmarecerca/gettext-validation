@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v2
       - name: Validate .po files
-        uses: magmarecerca/gettext-validation@v1
+        uses: magmarecerca/gettext-validation@v2
         with:
           folder: /
 ```
