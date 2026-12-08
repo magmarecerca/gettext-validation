@@ -1,11 +1,19 @@
-FROM alpine:3.25.0
+FROM python:3-alpine
 
-RUN apk update && apk add \
-    gettext
+WORKDIR /app
 
-COPY LICENSE README.md /
+# Prevent Python from writing pyc files to disk
+ENV PYTHONDONTWRITEBYTECODE=1
+# Prevent Python from buffering stdout and stderr
+ENV PYTHONUNBUFFERED=1
 
-COPY entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh
+COPY src/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 
-ENTRYPOINT ["/entrypoint.sh"]
+COPY LICENSE README.md ./
+
+COPY src/ ./src/
+
+ENV PYTHONPATH=/app/src
+
+ENTRYPOINT ["python", "-m", "gettext_validation.cli"]

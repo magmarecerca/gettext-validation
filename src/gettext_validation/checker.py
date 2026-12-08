@@ -1,0 +1,63 @@
+from pathlib import Path
+
+from babel.messages.pofile import read_po, PoFileError
+
+
+def check_file(filename: Path) -> dict:
+    """Check a PO file for syntax errors, missing and fuzzy translations."""
+
+    try:
+        with filename.open("r", encoding="utf-8") as file:
+            catalog = read_po(file, abort_invalid=True)
+
+    except (OSError, UnicodeError, PoFileError, ValueError) as exc:
+        return {
+            "filename": filename,
+            "valid": False,
+            "missing": 0,
+            "fuzzy": 0,
+            "error": str(exc),
+        }
+
+    # Validate translation formats (Python placeholders, etc.)
+    validation_errors = [
+        f"Line {message.lineno}: {error}"
+        for message, errors in catalog.check()
+        for error in errors
+    ]
+
+    # Count missing translations
+    missing = sum(
+        1
+        for message in catalog
+        if message.id and (
+            any(not value for value in message.string)
+            if isinstance(message.string, tuple)
+            else not message.string
+        )
+    )
+
+    # Count fuzzy translations
+    fuzzy = sum(
+        1
+        for message in catalog
+        if message.id and message.fuzzy
+    )
+
+    return {
+        "filename": filename,
+        "valid": not validation_errors,
+        "missing": missing,
+        "fuzzy": fuzzy,
+        "error": "; ".join(validation_errors) or None,
+    }
+
+
+def check_directory(directory: Path) -> list[dict]:
+    """Recursively check all PO files in a directory."""
+
+    return [
+        check_file(filename)
+        for filename in sorted(directory.rglob("*.po"))
+        if filename.is_file()
+    ]
