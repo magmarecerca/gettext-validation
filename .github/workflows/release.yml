@@ -1,0 +1,101 @@
+name: Build Release Images
+
+on:
+  push:
+    tags: [ "v*" ]
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  ENDPOINT: ghcr.io/magmarecerca/gettext-validation-action
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+    - uses: actions/checkout@v7
+    - name: Extract version
+      id: version
+      run: |
+        VERSION="${GITHUB_REF_NAME}"
+        echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          platforms: linux/${{ matrix.arch }}
+          push: true
+          tags: |
+            ${{ env.ENDPOINT }}:latest-${{ matrix.arch }}
+            ${{ env.ENDPOINT }}:${{ needs.version.outputs.version }}-${{ matrix.arch }}
+          cache-from: type=gha,scope=${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.arch }}
+
+  merge:
+    needs: [ version, build ]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Create and Push Manifests
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          ENDPOINT: ${{ env.ENDPOINT }}
+        run: |
+          docker buildx imagetools create \
+            -t "$ENDPOINT:$VERSION" \
+            -t "$ENDPOINT:latest" \
+            "$ENDPOINT:$VERSION-amd64" \
+            "$ENDPOINT:$VERSION-arm64"
+
+          if [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            MAJOR="${VERSION%%.*}"
+            docker buildx imagetools create \
+              -t "$ENDPOINT:$MAJOR" \
+              "$ENDPOINT:$VERSION"
+          fi
+
+  release:
+    needs: [ version, build, merge ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then prerelease=--prerelease; fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes $prerelease

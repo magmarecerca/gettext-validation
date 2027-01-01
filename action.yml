@@ -7,6 +7,6 @@ inputs:
     default: ./
 runs:
   using: 'docker'
-  image: 'Dockerfile'
+  image: 'docker://ghcr.io/magmarecerca/gettext-validation-action:v3'
   args:
     - ${{ inputs.folder }}
